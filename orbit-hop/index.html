@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Orbit Hop</title>
-<meta name="claude:search" content="Orbit Hop is a one-button arcade game. A small frog in a space helmet rides spinning planets, and the player taps, clicks or presses space to leap to the next one before the current planet crumbles. Illustrated teal night sky with coral, pink and cream planets. An endless hopper or timing game with a saved best score.">
+<meta name="claude:search" content="Orbit Hop is a one-button arcade game. A small frog in a space helmet rides spinning planets, and the player taps, clicks or presses space to leap to the next one before the current planet crumbles. Shield bubbles forgive one mistake. Illustrated teal night sky with coral, pink and cream planets. An endless hopper or timing game with a saved best score.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Outfit:wght@400;600&display=swap">
 <style>
@@ -19,13 +19,13 @@ button:focus-visible{outline:3px solid #fff4e2;outline-offset:3px}
 #panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:13vh 20px 4vh;pointer-events:none}
 #panel[hidden]{display:none}
 h1{font:400 clamp(38px,9vmin,52px)/1.05 Chango,Impact,sans-serif;margin:0 0 8px}
-p{margin:0 auto;max-width:34ch}
+p{margin:0 auto;max-width:44ch}
 #go{background:#ff6b57;color:#2a0b10;font-size:20px;min-height:54px;padding:0 36px;border-radius:27px}
 </style></head><body>
 <canvas id="c" aria-label="Orbit Hop game: press space to hop"></canvas>
 <div id="hud"><div><div id="score" aria-live="off">0</div><div id="bestline">Best <span id="best">0</span></div></div>
 <nav><button id="pause">Pause</button><button id="mute" aria-pressed="false">Sound on</button></nav></div>
-<div id="panel"><div aria-live="polite"><h1 id="title">Orbit Hop</h1><p id="msg">Tap, click or press space to leap in the direction the frog is facing. Move on before the planet crumbles.</p></div><button id="go">Play</button></div>
+<div id="panel"><div aria-live="polite"><h1 id="title">Orbit Hop</h1><p id="msg">Tap, click or press space to leap before your planet crumbles. Shield bubbles forgive one mistake.</p></div><button id="go">Play</button></div>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),TAU=Math.PI*2;
@@ -38,15 +38,17 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 // --- World: S is plain JSON so an update to the page can restore a run ---
 function planet(n,x,y){
   return {n,bx:x,x,y,r:n?Math.max(24,44-n*.5+rnd(-5,5)):48,amp:n>7?Math.min(60,n*3):0,w:rnd(.7,1.2),
-    spin:(n%2?-1:1)*Math.min(3.5,1.7+n*.045),life:1,skin:n%4,rot:rnd(0,6)};
+    spin:(n%2?-1:1)*Math.min(3.5,1.7+n*.045),life:1,skin:n%4,rot:rnd(0,6),item:n%6===4};
 }
 function addPlanet(){
   const p=S.ps[S.ps.length-1];
   let x=rnd(-105,105); if(Math.abs(x-p.bx)<35)x=p.bx>0?p.bx-75:p.bx+75;
   S.ps.push(planet(p.n+1,x,p.y-rnd(175,215)));
 }
+// A shield bubble floats halfway along the hop that leads to a planet with item set
+const itemAt=i=>{const a=S.ps[i-1],b=S.ps[i];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
 function reset(){
-  S={mode:'menu',t:0,score:0,combo:0,ps:[planet(0,0,0)],a:-2.2,f:null,cam:0};
+  S={mode:'menu',t:0,score:0,combo:0,shield:false,ps:[planet(0,0,0)],a:-2.2,f:null,cam:0};
   while(S.ps.length<6)addPlanet();
   bits=[];notes=[];
 }
@@ -74,6 +76,20 @@ function press(){
   const q=feet();S.f={x:q.x,y:q.y,vx:Math.cos(S.a)*560,vy:Math.sin(S.a)*560,d:0};
   tone(300,720,.16,'triangle');burst(q.x,q.y,'#fff4e2',6);
 }
+function collect(i){
+  const q=itemAt(i);S.ps[i].item=false;
+  if(S.shield)S.score+=3;
+  notes.push({x:q.x,y:q.y-20,l:1.3,s:S.shield?'+3':'Shield!'});S.shield=true;
+  burst(q.x,q.y,'#ffc4d2',14);tone(600,1300,.25);hud();
+}
+// Spend the shield: back on the current planet with a fresh ring
+function rescue(){
+  if(!S.shield)return false;
+  const p=S.ps[0];S.shield=false;S.combo=0;S.f=null;p.life=1;
+  notes.push({x:p.x,y:p.y-p.r-40,l:1.4,s:'Saved!'});
+  const q=feet();burst(q.x,q.y,'#ffc4d2',24);tone(900,400,.3,'triangle');
+  return true;
+}
 function land(p,miss){
   const hops=p.n-S.ps[0].n,clean=miss<p.r*.3;
   S.combo=clean?S.combo+1:0;
@@ -93,12 +109,13 @@ function step(dt){
   if(S.mode==='play'){
     if(!S.f){
       if(p.n){p.life-=dt/Math.max(2.8,6.5-p.n*.09);
-        if(p.life<=0){p.life=0;burst(p.x,p.y,SKINS[p.skin][0],30);over('The planet crumbled under you. Leap before its ring runs out.')}}
+        if(p.life<=0&&!rescue()){p.life=0;burst(p.x,p.y,SKINS[p.skin][0],30);over('The planet crumbled under you. Leap before its ring runs out.')}}
     }else{
       const f=S.f;f.x+=f.vx*dt;f.y+=f.vy*dt;f.d+=560*dt;
+      for(let i=1;i<S.ps.length;i++)if(S.ps[i].item){const q=itemAt(i);if(Math.hypot(q.x-f.x,q.y-f.y)<30)collect(i)}
       const hit=S.ps.find(q=>q.n>p.n&&Math.hypot(q.x-f.x,q.y-f.y)<q.r+10);
       if(hit)land(hit,Math.abs((hit.x-f.x)*f.vy-(hit.y-f.y)*f.vx)/560);
-      else if(f.d>480)over('You drifted into space. Leap when the dots point at a planet.');
+      else if(f.d>480&&!rescue())over('You drifted into space. Leap when the dots point at a planet.');
     }
   }else if(S.mode==='over'&&S.f){S.f.x+=S.f.vx*dt*.2;S.f.y+=S.f.vy*dt*.2}
   S.cam+=(S.ps[0].y-S.cam)*Math.min(1,dt*6);
@@ -155,14 +172,24 @@ function frog(x,y,a,fly){
   g.fillStyle='#ff6b57';g.beginPath();g.roundRect(-11,4,22,5,2.5);g.fill();
   g.restore();
 }
+function bubble(x,y,r){
+  disc(x,y,r,'#f58fb044');g.strokeStyle='#ffc4d2';g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();
+  g.strokeStyle='#fff4e2';g.lineCap='round';g.beginPath();g.arc(x,y,r*.72,3.5,4.4);g.stroke();
+}
+function shieldItem(x,y){
+  y+=calm.matches?0:Math.sin(S.t*3)*3;bubble(x,y,18);
+  g.fillStyle='#fff4e2';g.beginPath();g.moveTo(x,y-10);g.lineTo(x+8,y-6);g.quadraticCurveTo(x+8,y+5,x,y+10);g.quadraticCurveTo(x-8,y+5,x-8,y-6);g.fill();
+}
 function draw(){
   const d=Math.min(devicePixelRatio||1,2);g.setTransform(d,0,0,d,0,0);sky();
   g.translate(W/2+Math.sin(S.t*90)*shake,H*.72);g.scale(K,K);g.translate(0,-S.cam);
   for(const p of S.ps.slice(1,S.mode==='play'?6:2))drawPlanet(p,false);
+  if(S.mode==='play')S.ps.forEach((p,i)=>{if(i&&p.item){const q=itemAt(i);shieldItem(q.x,q.y)}});
   drawPlanet(S.ps[0],true);
   const q=S.f||feet(),a=S.f?Math.atan2(S.f.vy,S.f.vx):S.a;
   if(!S.f&&S.mode!=='over')for(let i=0;i<(S.ps[0].n<5?7:4);i++)disc(q.x+Math.cos(a)*(42+i*14),q.y+Math.sin(a)*(42+i*14),2.8-i*.25,'#fff4e2');
   frog(q.x,q.y,a,!!S.f);
+  if(S.shield)bubble(q.x+Math.cos(a)*7,q.y+Math.sin(a)*7,28);
   for(const b of bits)disc(b.x,b.y,b.r*b.l,b.c);
   g.textAlign='center';g.font='22px Chango,Impact,sans-serif';g.lineWidth=5;g.lineJoin='round';
   for(const n of notes){g.globalAlpha=Math.min(1,n.l*2);g.strokeStyle='#07292e';g.strokeText(n.s,n.x,n.y);g.fillStyle='#fff4e2';g.fillText(n.s,n.x,n.y)}
