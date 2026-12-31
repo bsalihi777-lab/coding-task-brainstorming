@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Outrun the Night</title>
+<meta name="claude:search" content="Outrun the Night is a 3D swinging game with real rope physics. The player holds to throw a rope to hanging lanterns and lets go to fly between towers above a sea of clouds, chasing a setting sun that doubles as the health bar. Golden sunset scenery that darkens to starry night as you lose. An endless runner and grappling-hook game in the spirit of web-swinging games, with a daily run and saved best distance.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{color-scheme:dark;background:#3a1d33;color:#fff6e6;font:17px/1.45 Figtree,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;z-index:1;inset:14px 16px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;text-shadow:0 1px 8px #2a1026cc}
+#dist{font:46px/1 Marcellus,Georgia,serif;font-variant-numeric:tabular-nums}
+#sub{font-size:15px}
+#bar{width:min(200px,42vw);height:8px;border-radius:4px;background:#2a1026aa;margin:8px 0 5px;overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:#ffd27a;border-radius:4px;transform-origin:left}
+nav{display:flex;gap:8px}
+button{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;white-space:nowrap;border:0;border-radius:22px;background:#2a1026cc;color:#fff6e6;cursor:pointer;pointer-events:auto}
+button:focus-visible{outline:3px solid #fff6e6;outline-offset:3px}
+#call{position:fixed;inset:24% 0 auto;text-align:center;font:30px/1.1 Marcellus,Georgia,serif;text-shadow:0 2px 12px #2a1026;opacity:0;pointer-events:none;transition:opacity .35s}
+#call.on{opacity:1;transition:none}
+#panel{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:max(84px,13vh) 20px 5vh;pointer-events:none;background:linear-gradient(#2a1026dd,#2a102688 32%,#2a102600 52%,#2a102600 60%,#2a1026bb)}
+#panel[hidden]{display:none}
+h1{font:400 clamp(38px,8vmin,52px)/1.05 Marcellus,Georgia,serif;margin:0 0 10px}
+p{margin:0 auto;max-width:44ch}
+.go{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.go button{min-height:54px;border-radius:27px;padding:0 30px;font-size:19px}
+#play{background:#ffd27a;color:#3a1420}
+@media(max-width:480px){nav button{font-size:14px;padding:0 12px}#dist{font-size:36px}}
+@media(max-height:480px){#panel{padding:16px 130px 14px}h1{font-size:32px;margin-bottom:4px}p{font-size:15px;max-width:60ch}.go{flex-wrap:nowrap}.go button{min-height:44px;font-size:16px;padding:0 22px;white-space:nowrap}}
+</style></head><body>
+<canvas id="c" aria-label="Game view. Hold space to swing, let go to fly, arrow keys steer."></canvas>
+<div id="hud"><div><div id="dist">0 m</div><div id="bar" role="img" aria-label="Daylight left"><i></i></div><div id="sub">Daylight</div></div>
+<nav><button id="pause">Pause</button><button id="mute" aria-pressed="false">Sound on</button></nav></div>
+<div id="call"></div>
+<div id="panel"><div aria-live="polite"><h1 id="title">Outrun the Night</h1><p id="msg">Loading the sunset…</p></div>
+<div class="go"><button id="play" disabled>Play</button><button id="daily" disabled>Today’s run</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="sim.js"></script>
+<script src="sound.js"></script>
+<script src="render.js"></script>
+<script src="game.js"></script>
+</body></html>
